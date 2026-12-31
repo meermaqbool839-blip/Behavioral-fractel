@@ -1,116 +1,117 @@
 import streamlit as st
 import pandas as pd
-import networkx as nx
-import matplotlib.pyplot as plt
-import io
 
-st.set_page_config(layout="wide", page_title="Behavioral Fractal Engine")
-st.title("🧠 Behavioral Fractal Engine")
-st.caption("Team Network, Emergence, Mind & Human Values Analysis")
+st.set_page_config(page_title="Me vs Her — Behavioral & Timing Analyzer", layout="centered")
+st.title("🧠❤️ Me vs Her — Nature & Timing Analyzer")
+st.caption("Past–Present–Future aur Fractal Behavior pattern se beech ka dynamic samjhein.")
 
-# --- Sidebar: Data Input ---
-st.sidebar.header("📥 Apna Data Dalein")
+# --- Inputs ---
+st.header("1️⃣ Dono Ki Current Halat Dalein")
 
-# Default Sample Data
-default_data = {
-    "sender": ["Ali", "Ali", "Sara", "Sara", "Usman", "Usman", "Hina", "Hina", "Bilal", "Bilal"],
-    "receiver": ["Sara", "Usman", "Ali", "Hina", "Ali", "Sara", "Usman", "Bilal", "Sara", "Hina"],
-    "message_count": [15, 5, 12, 8, 4, 10, 6, 20, 3, 7],
-    "response_time_min": [5, 45, 8, 20, 60, 15, 30, 4, 90, 25],
-    "trust_score": [8, 4, 9, 6, 3, 7, 5, 9, 2, 6], # 1-10 Human Value (Trust)
-    "stress_level": [3, 7, 2, 5, 8, 4, 6, 2, 9, 5] # 1-10 Mind State (Stress)
-}
+col1, col2 = st.columns(2)
 
-uploaded_file = st.sidebar.file_uploader("CSV Upload Karein (Optional)", type=["csv"])
+with col1:
+    st.subheader("👤 Aap (You)")
+    y_trust = st.slider("Aapka Trust / Interest (1-10)", 1, 10, 7)
+    y_stress = st.slider("Aapka Overthinking / Stress (1-10)", 1, 10, 6)
+    y_reply = st.number_input("Aapka Avg Reply Time (minutes)", 1, 1440, 10)
+    y_consistency = st.slider("Aapki Consistency (Past se ab tak) (1-10)", 1, 10, 7)
+    y_phase = st.selectbox("Aapka Current Mindset", [
+        "Q1: Observe / Wait (Accumulation)",
+        "Q2: Confused / Testing (Manipulation phase)",
+        "Q3: Clear / Ready to move (Distribution)",
+        "Q4: Stable / Decide"
+    ])
 
-if uploaded_file is not None:
-    df = pd.read_csv(uploaded_file)
-else:
-    df = pd.DataFrame(default_data)
+with col2:
+    st.subheader("👩 Woh Larki (Her)")
+    h_trust = st.slider("Uski Interest / Trust (1-10)", 1, 10, 6)
+    h_stress = st.slider("Uski Stress / Mood swings (1-10)", 1, 10, 5)
+    h_reply = st.number_input("Uski Avg Reply Time (minutes)", 1, 1440, 25)
+    h_consistency = st.slider("Uski Consistency (Past se ab tak) (1-10)", 1, 10, 6)
+    h_phase = st.selectbox("Uski Current Mindset", [
+        "Q1: Observe / Wait (Accumulation)",
+        "Q2: Confused / Testing (Manipulation phase)",
+        "Q3: Clear / Ready to move (Distribution)",
+        "Q4: Stable / Decide"
+    ])
 
-# --- Manual Entry Form ---
-with st.sidebar.expander("➕ Naya Interaction Add Karein"):
-    with st.form("add_row"):
-        s = st.text_input("Sender (Bhejne wala)")
-        r = st.text_input("Receiver (Lene wala)")
-        mc = st.number_input("Messages", min_value=1, value=5)
-        rt = st.number_input("Response Time (min)", min_value=1, value=10)
-        tr = st.slider("Trust (1-10)", 1, 10, 5)
-        st_lvl = st.slider("Stress (1-10)", 1, 10, 5)
-        submitted = st.form_submit_button("Add Karo")
-        if submitted and s and r:
-            new_row = pd.DataFrame([[s, r, mc, rt, tr, st_lvl]], columns=df.columns)
-            df = pd.concat([df, new_row], ignore_index=True)
-            st.sidebar.success(f"{s} -> {r} add ho gaya! (Download/CSV ke liye niche dekhein)")
+values_match = st.slider("Values / Thinking Match (1-10)", 1, 10, 6)
+past_pattern = st.selectbox("Past mein kaisa pattern raha?", [
+    "Achhi baat hoti thi, phir gap aa jata tha",
+    "Mixed signals / kabhi bhi close kabhi door",
+    "Sirf normal / friendly baat hoti hai",
+    "Ab tak zyada clear interaction nahi hua"
+])
 
-st.sidebar.download_button("📥 Current Data CSV Download", df.to_csv(index=False), "behavior_data.csv", "text/csv")
+# --- Analysis Logic ---
+st.divider()
+st.header("2️⃣ Result: Nature, Fractal Pattern & Future Timing")
 
-# --- Graph Build ---
-G = nx.from_pandas_edgelist(df, "sender", "receiver", edge_attr=True, create_using=nx.DiGraph())
+if st.button("🔍 Analyze Karo", type="primary"):
 
-tab1, tab2, tab3 = st.tabs(["🕸️ Network & Emergence", "🧠 Mind & Values", "🦋 Action & Butterfly Effect"])
+    # 1. Nature / Dynamic Score
+    avg_trust = (y_trust + h_trust) / 2
+    gap_trust = y_trust - h_trust
+    avg_stress = (y_stress + h_stress) / 2
+    reply_diff = abs(y_reply - h_reply)
 
-# --- TAB 1: Network ---
-with tab1:
-    st.header("Informal Network (Emergence)")
-    col1, col2 = st.columns([2, 1])
-    with col1:
-        fig, ax = plt.subplots(figsize=(8, 5))
-        pos = nx.spring_layout(G, seed=42)
-        nx.draw(G, pos, with_labels=True, node_size=2200, node_color="skyblue",
-                width=[max(1, d['message_count']/4) for _,_,d in G.edges(data=True)], ax=ax)
-        st.pyplot(fig)
-    with col2:
-        st.metric("Total Log", G.number_of_nodes())
-        st.metric("Total Connections", G.number_of_edges())
-        st.metric("Network Density", round(nx.density(G), 2))
-
-    st.subheader("Key Influencers (Bridge Log)")
-    centrality = nx.betweenness_centrality(G)
-    inf_df = pd.DataFrame(list(centrality.items()), columns=["Person", "Influence Score"]).sort_values("Influence Score", ascending=False)
-    st.dataframe(inf_df, use_container_width=True)
-
-    st.subheader("Hidden Groups (Self-Organization)")
-    cliques = list(nx.find_cliques(G.to_undirected()))
-    for i, c in enumerate(cliques):
-        if len(c) > 1:
-            st.write(f"**Group {i+1}:** {', '.join(c)}")
-
-# --- TAB 2: Mind & Values ---
-with tab2:
-    st.header("🧠 Human Values & Mind Analysis")
-    st.write("Har bande ka average Trust, Stress aur Response Time:")
-
-    # Aggregate per person
-    senders = df.groupby("sender").agg(
-        Avg_Trust=("trust_score", "mean"),
-        Avg_Stress=("stress_level", "mean"),
-        Avg_Response_Time=("response_time_min", "mean"),
-        Messages_Sent=("message_count", "sum")
-    ).reset_index().rename(columns={"sender": "Person"})
-
-    st.dataframe(senders, use_container_width=True)
-
-    st.subheader("Behavioral Insights")
-    for _, row in senders.iterrows():
-        person = row["Person"]
-        if row["Avg_Stress"] >= 7 and row["Avg_Response_Time"] >= 30:
-            st.error(f"🔴 **{person}:** High Stress + Slow Response. Mind overloaded ya disengaged ho sakta hai.")
-        elif row["Avg_Trust"] >= 7 and row["Messages_Sent"] >= 15:
-            st.success(f"🟢 **{person}:** High Trust + Active. Yeh team ka core anchor hai.")
-        elif row["Avg_Trust"] <= 4:
-            st.warning(f"🟡 **{person}:** Low Trust score. Iski communication aur values ko samajhne ki zaroorat hai.")
-
-# --- TAB 3: Action ---
-with tab3:
-    st.header("🦋 Butterfly Effect — Kahan Intervention Karein?")
-    bottlenecks = df[(df["response_time_min"] > 30) | (df["trust_score"] < 5)]
-    st.write("Yeh connections weak hain (High delay ya Low trust):")
-    st.dataframe(bottlenecks, use_container_width=True)
-
-    st.subheader("💡 Recommendations")
-    if not bottlenecks.empty:
-        for _, b in bottlenecks.iterrows():
-            st.info(f"**{b['sender']} ➔ {b['receiver']}:** Response time {b['response_time_min']} min aur Trust {b['trust_score']}/10 hai. Agar sirf is ek link ko improve kiya jaye, to poori team ka flow behtar ho sakta hai.")
+    st.subheader("🌿 Aap Dono Ka Nature / Dynamic")
+    if avg_trust >= 7 and values_match >= 7 and avg_stress <= 5:
+        st.success("🟢 **Balanced & Genuine Connection:** Dono taraf interest aur values match ho rahe hain. Communication natural hai.")
+    elif gap_trust >= 3:
+        st.warning("🟡 **Imbalance (Aap zyada invest kar rahe hain):** Aapka interest/effort zyada hai aur uska thoda kam. Isse pursuer-distancer loop ban sakta hai.")
+    elif gap_trust <= -3:
+        st.warning("🟡 **Woh zyada interested lag rahi hai:** Aap thoda peeche hain ya confused hain. Usay clarity chahiye.")
     else:
-        st.success("Koi bara bottleneck nahi mila. Team healthy hai!")
+        st.info("🔵 **Mixed / Testing Zone:** Abhi dono taraf se full clarity nahi hai. Thoda time aur observation zaroori hai.")
+
+    # 2. Fractal / Loop Pattern (Self-Organization / Emergence)
+    st.subheader("🔁 Fractal / Repeat Pattern (Emergence Loop)")
+    if past_pattern == "Mixed signals / kabhi bhi close kabhi door":
+        st.error("🔁 **Push-Pull Loop:** Jab connection close hota hai to overthinking ya testing shuru ho jati hai, phir distance aa jata hai. Yeh pattern chote-chote baaton mein repeat ho raha hai.")
+    elif past_pattern == "Achhi baat hoti thi, phir gap aa jata tha":
+        st.warning("🔁 **Gap Cycle:** Baat achi chalti hai lekin consistency toot jati hai. Ismein expectations aur reply timing ka farq kaam kar raha hai.")
+    elif past_pattern == "Sirf normal / friendly baat hoti hai":
+        st.info("🔁 **Safe Zone:** Abhi tak clear romantic/close signal nahi bana, interaction surface level par hai.")
+    else:
+        st.info("🔁 **Building Phase:** Past data kam hai, abhi naye interaction se hi pattern banega.")
+
+    # 3. Past-Present-Future / Timing ("Kab Kya Hoga")
+    st.subheader("⏳ Past–Present–Future Timing (Quarterly Logic)")
+
+    combined_phase = "Q2 (Manipulation / Testing / Confusion)"
+    if "Q3" in y_phase or "Q3" in h_phase:
+        combined_phase = "Q3 (Distribution / Clarity Move)"
+    elif "Q1" in y_phase and "Q1" in h_phase:
+        combined_phase = "Q1 (Accumulation / Observation)"
+    elif "Q4" in y_phase or "Q4" in h_phase:
+        combined_phase = "Q4 (Continuation ya Reversal / Final Decision)"
+
+    if combined_phase.startswith("Q1"):
+        st.info("📌 **Abhi Q1 (Accumulation) hai:** Aajkal 'wait aur observe' ka waqt hai. Abhi bara emotional step ya force mat karein; trust build hone dein.")
+    elif combined_phase.startswith("Q2"):
+        st.warning("📌 **Abhi Q2 (Manipulation/Testing) hai:** Confusion, mixed replies aur mood swings is phase ka hissa hain. Jo dikh raha hai woh hamesha asal baat nahi hoti. Aajkal sabr aur calm rehna sabse zaroori hai.")
+    elif combined_phase.startswith("Q3"):
+        st.success("📌 **Abhi Q3 (Distribution/Clarity) hai:** Agar dono consistent hain to asal clarity aur achi direction samne aa sakti hai. Clear, honest aur normal baat-cheet ka faida hoga.")
+    else:
+        st.warning("📌 **Abhi Q4 (Decision / Boundary) hai:** Pattern clear ho raha hai — ya to cheezein stable/aage badhengi ya phir clarity ke liye boundary set karni hogi.")
+
+    # 4. Actionable Advice
+    st.subheader("💡 Kya Karein / Kya Na Karein")
+    if reply_diff > 30:
+        st.write("• **Reply Time Gap zyada hai:** Double-texting ya overthinking se bachein. Apni energy ko balanced rakhein.")
+    if y_stress >= 7:
+        st.write("• **Aapka Stress zyada hai:** Abhi emotional decision na lein. Pehle mind calm karein, phir baat karein.")
+    if h_trust < 5:
+        st.write("• **Uski Trust/Interest abhi kam dikh rahi hai:** Space dein aur forced proof/validation na mangein.")
+    if h_consistency < 5:
+        st.write("• **Uski Consistency kam hai:** Sirf words par nahi, repeated actions par dhyan dein.")
+    st.write("• **Golden Rule:** Asal nature hamesha **actions aur respectful communication** se pata chalta hai, sirf guesswork se nahi.")
+
+    # Score Summary Table
+    summary = pd.DataFrame({
+        "Metric": ["Avg Trust", "Trust Gap (You - Her)", "Avg Stress", "Reply Time Gap (min)", "Values Match"],
+        "Value": [avg_trust, gap_trust, avg_stress, reply_diff, values_match]
+    })
+    st.dataframe(summary, use_container_width=True)
