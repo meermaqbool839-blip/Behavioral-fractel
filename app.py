@@ -146,7 +146,6 @@ with tab_future:
     outcome_stage5 = ""
 
     if future_action.startswith("1️⃣"):
-        # Early chase breaks scarcity
         future_emotions = [max(1, e * 0.75) for e in base_emotions]
         future_emotions[3] = max(2.0, peak_score * 0.55)
         future_emotions[4] = max(1.5, future_emotions[3] * 0.7)
@@ -159,7 +158,6 @@ with tab_future:
         outcome_stage5 = "Ego win karega; woh phir se casual/ignore behaviour par laut sakti hai."
 
     elif future_action.startswith("2️⃣"):
-        # Emotional pressure
         future_emotions = [max(1, e * 0.85) for e in base_emotions]
         future_emotions[3] = max(2.0, peak_score * 0.62)
         future_emotions[4] = max(1.5, future_emotions[3] * 0.75)
@@ -172,7 +170,6 @@ with tab_future:
         outcome_stage5 = "Defensive reply ya silent read; attraction ke bajaye emotional fatigue."
 
     elif future_action.startswith("3️⃣"):
-        # Genuine no contact
         boost = 1.15 if genuine_move else 0.75
         future_emotions = [min(10.0, e * boost) for e in base_emotions]
         future_emotions[3] = min(10.0, peak_score * (1.15 if genuine_move else 0.8))
@@ -185,7 +182,6 @@ with tab_future:
         outcome_stage5 = "High chance woh khud subtle approach/signal degi ya aapki value permanently barh jayegi."
 
     elif future_action.startswith("4️⃣"):
-        # Indirect social proof
         future_emotions = [e * 1.05 for e in base_emotions]
         future_emotions[1] = min(10.0, future_emotions[1] + 0.8)
         future_emotions[2] = min(10.0, future_emotions[2] + 1.0)
@@ -199,7 +195,6 @@ with tab_future:
         outcome_stage5 = "Curiosity peak par; woh khud react ya message karne ka soch sakti hai."
 
     else:
-        # Calm & warm boundary when she approaches
         future_emotions = [min(10.0, e * 1.1) for e in base_emotions]
         future_emotions[3] = min(10.0, peak_score + 0.5)
         future_emotions[4] = 9.2
@@ -211,8 +206,8 @@ with tab_future:
         verdict_desc = "Jab woh approach kare aur aap over-excited hone ke bajaye calm, warm aur respectful rehte hain, to highest attraction lock hoti hai aur healthy connection ban sakta hai."
         outcome_stage5 = "Balanced connection; past trust break heal hone ka best rasta."
 
-    # Plot Comparison
-    fig, ax = plt.subplots(figsize=(10, 4.2))
+    # Plot Comparison (Mobile-friendly size)
+    fig, ax = plt.subplots(figsize=(7, 4))
     fig.patch.set_alpha(0.0)
     ax.set_facecolor((0.1, 0.1, 0.18, 0.5))
 
@@ -221,14 +216,16 @@ with tab_future:
     ax.plot(x, future_emotions, marker='s', linewidth=3, color='#ff758c', label='Selected Future Action Curve')
 
     ax.set_xticks(x)
-    ax.set_xticklabels(stages, color='white', fontsize=9)
+    ax.set_xticklabels(stages, color='white', fontsize=8)
     ax.set_ylim(0, 11)
     ax.set_ylabel("Emotional Pull / Value (1-10)", color='white')
     ax.tick_params(colors='white')
     ax.grid(True, linestyle='--', alpha=0.25, color='white')
-    ax.legend(facecolor='#1e1e2f', edgecolor='white', labelcolor='white')
+    ax.legend(facecolor='#1e1e2f', edgecolor='white', labelcolor='white', fontsize=8)
+
+    # FIXED RGBA LINE FOR MATPLOTLIB
     for spine in ax.spines.values():
-        spine.set_color('rgba(255,255,255,0.2)')
+        spine.set_color((1, 1, 1, 0.2))
 
     st.pyplot(fig)
 
@@ -236,7 +233,7 @@ with tab_future:
     m1, m2, m3 = st.columns(3)
     m1.metric("🔥 Peak Attraction Score", f"{round(future_emotions[3], 1)} / 10")
     m2.metric("🛡️ Respect / Value Index", f"{round(respect_index, 1)} / 10")
-    m3.metric("📩 Chance She Reaches Out / Realizes", f"{round(reachout_chance)}%")
+    m3.metric("📩 Chance She Reaches Out", f"{round(reachout_chance)}%")
 
     card_class = f"card-{verdict_type}"
     st.markdown(f"""
