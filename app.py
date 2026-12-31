@@ -3,501 +3,256 @@ import streamlit as st
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-from datetime import datetime
 
 st.set_page_config(
-    page_title="FDIS | Fractal Decision Intelligence",
+    page_title="FDIS - Fractal Intelligence",
     page_icon="🧠",
     layout="wide"
 )
 
-# ---------------- CONFIGURATION ----------------
-
 st.markdown("""
 <style>
-.stApp {background-color:#0b0e14;color:#e8edf5;}
+.stApp {background:#080b12;color:white;}
+[data-testid="stSidebar"] {background:#111827;}
 [data-testid="stMetric"] {
-    background:#151b27;
-    border:1px solid #293244;
+    background:#151d2b;
+    border:1px solid #29364a;
     padding:15px;
     border-radius:12px;
 }
-section[data-testid="stSidebar"] {background:#111722;}
-h1,h2,h3 {color:#e8edf5;}
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- FRACTAL ENGINE ----------------
+st.sidebar.title("FDIS")
+st.sidebar.caption("Fractal Decision Intelligence System")
 
-def higuchi_dimension(series, kmax=8):
-    x = np.asarray(series, dtype=float)
-    x = x[np.isfinite(x)]
+page = st.sidebar.radio("SYSTEM MODULES", [
+    "Command Center",
+    "Fractal Intelligence",
+    "Human Mind Analyzer",
+    "Business Intelligence",
+    "Future Simulator",
+    "Risk Intelligence"
+])
 
-    if len(x) < 30 or np.std(x) == 0:
+def fractal_dimension(data):
+    data = np.asarray(data, dtype=float)
+    if len(data) < 30:
         return None
 
     lengths = []
+    scales = range(1, 9)
 
-    for k in range(1, min(kmax, len(x)//4) + 1):
-        values = []
-
+    for k in scales:
+        vals = []
         for m in range(k):
-            idx = np.arange(m, len(x), k)
-            if len(idx) < 2:
-                continue
-
-            length = np.sum(np.abs(np.diff(x[idx])))
-            norm = (len(x) - 1) / ((len(idx) - 1) * k)
-            values.append(length * norm)
-
-        if values:
-            lengths.append((k, np.mean(values)))
+            segment = data[m::k]
+            if len(segment) > 1:
+                vals.append(np.sum(np.abs(np.diff(segment))))
+        if vals:
+            lengths.append(np.mean(vals))
 
     if len(lengths) < 3:
         return None
 
-    ks = np.array([a for a, b in lengths])
-    ls = np.array([b for a, b in lengths])
+    x = np.log(1 / np.array(list(scales)[:len(lengths)]))
+    y = np.log(np.maximum(lengths, 1e-10))
+    return float(np.polyfit(x, y, 1)[0])
 
-    valid = ls > 0
-    if valid.sum() < 3:
-        return None
-
-    slope = np.polyfit(np.log(1 / ks[valid]),
-                       np.log(ls[valid]), 1)[0]
-
-    return float(np.clip(slope, 0, 2))
-
-
-def calculate_volatility(series):
-    returns = np.diff(series) / np.maximum(
-        np.abs(series[:-1]), 1e-9
-    )
-    if len(returns) == 0:
-        return 0
-    return float(np.std(returns) * 100)
-
-
-def analyze_series(series):
-    x = np.asarray(series, dtype=float)
-    x = x[np.isfinite(x)]
-
-    if len(x) < 30:
-        return None
-
-    fd = higuchi_dimension(x)
-    volatility = calculate_volatility(x)
-
-    trend = np.polyfit(np.arange(len(x)), x, 1)[0]
-    movement = "Uptrend" if trend > 0 else "Downtrend"
-
-    returns = np.diff(x)
-    if len(returns) > 1:
-        positive = np.mean(returns > 0)
-    else:
-        positive = 0.5
-
-    return {
-        "Fractal Dimension": fd,
-        "Volatility (%)": volatility,
-        "Direction": movement,
-        "Positive Movement (%)": float(positive * 100)
-    }
-
-
-# ---------------- SIMULATION ENGINE ----------------
-
-def simulate_business(revenue, costs, growth, simulations=3000):
-    profit = revenue - costs
-    margin = profit / max(revenue, 1)
-
-    results = []
-
-    for _ in range(simulations):
-        monthly_growth = np.random.normal(
-            growth / 100, 0.08
+def monte_carlo(revenue, costs, growth, count):
+    output = []
+    for _ in range(count):
+        g = np.random.normal(growth / 100, 0.08)
+        c = np.random.normal(0.04, 0.05)
+        output.append(
+            revenue * (1 + g) - costs * (1 + c)
         )
-        cost_change = np.random.normal(0.04, 0.05)
+    return np.array(output)
 
-        future_revenue = revenue * (1 + monthly_growth)
-        future_cost = costs * (1 + cost_change)
+if page == "Command Center":
+    st.title("FDIS | Intelligence Command Center")
+    st.caption("A unified system for pattern, decision and risk intelligence")
 
-        results.append(future_revenue - future_cost)
-
-    return np.array(results), margin
-
-
-# ---------------- DECISION ENGINE ----------------
-
-def decision_score(impact, confidence, reversibility, frequency):
-    score = (
-        impact * 0.35 +
-        confidence * 0.30 +
-        reversibility * 0.20 +
-        frequency * 0.15
-    )
-    return round(score, 2)
-
-
-# ---------------- SIDEBAR ----------------
-
-st.sidebar.title("🧠 FDIS")
-st.sidebar.caption("Fractal Decision Intelligence System")
-
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "Dashboard",
-        "Fractal Analyzer",
-        "Human Decision Analyzer",
-        "Business Risk Simulator",
-        "About FDIS"
-    ]
-)
-
-st.sidebar.divider()
-st.sidebar.caption("FDIS Prototype v1.0")
-
-
-# ---------------- DASHBOARD ----------------
-
-if page == "Dashboard":
-
-    st.title("🧠 FDIS Intelligence Dashboard")
-    st.write("Fractal patterns, decisions and future scenario analysis.")
-
-    c1, c2, c3 = st.columns(3)
-
-    c1.metric("System", "ONLINE")
-    c2.metric("Analysis Engines", "3")
-    c3.metric("Simulation Engine", "READY")
+    a, b, c = st.columns(3)
+    a.metric("System Status", "ONLINE")
+    b.metric("Intelligence Engines", "5")
+    c.metric("Version", "1.0")
 
     st.divider()
-
-    st.subheader("System Architecture")
-
-    cols = st.columns(4)
+    st.subheader("Core Intelligence Architecture")
 
     modules = [
-        ("01", "Fractal Engine"),
-        ("02", "Mind Analyzer"),
-        ("03", "Risk Engine"),
-        ("04", "Future Simulator")
+        ("01", "Fractal Pattern Engine", "Detect recurring structures"),
+        ("02", "Human Mind Engine", "Analyze decision behaviour"),
+        ("03", "Business Engine", "Understand business lifecycle"),
+        ("04", "Risk Engine", "Evaluate potential losses"),
+        ("05", "Future Simulator", "Explore possible outcomes")
     ]
 
-    for col, (num, name) in zip(cols, modules):
-        with col:
-            st.markdown(f"### {num}")
-            st.info(name)
+    for num, name, desc in modules:
+        with st.container(border=True):
+            st.subheader(f"{num} | {name}")
+            st.write(desc)
 
-    st.subheader("Start Analysis")
+    st.info("Select an engine from the sidebar to begin.")
 
-    st.write(
-        "Select an engine from the sidebar to begin "
-        "an analysis. Results are experimental estimates, "
-        "not guaranteed predictions."
-    )
+elif page == "Fractal Intelligence":
+    st.title("Fractal Intelligence Engine")
+    st.write("Analyze numerical patterns and structural complexity.")
 
+    file = st.file_uploader("Upload historical data CSV", type=["csv"])
 
-# ---------------- FRACTAL ANALYZER ----------------
+    if file:
+        df = pd.read_csv(file)
+        cols = df.select_dtypes(include=np.number).columns.tolist()
 
-elif page == "Fractal Analyzer":
-
-    st.title("🔬 Fractal Pattern Analyzer")
-
-    st.write(
-        "Upload numerical time-series data to examine "
-        "complexity, volatility and repeated structure."
-    )
-
-    uploaded = st.file_uploader(
-        "Upload CSV file",
-        type=["csv"]
-    )
-
-    if uploaded:
-        df = pd.read_csv(uploaded)
-        st.write("Uploaded data preview")
-        st.dataframe(df.head())
-
-        numeric_cols = df.select_dtypes(
-            include=np.number
-        ).columns.tolist()
-
-        if numeric_cols:
-            column = st.selectbox(
-                "Select numerical column",
-                numeric_cols
-            )
-            series = df[column].dropna().values
+        if cols:
+            col = st.selectbox("Select data column", cols)
+            data = df[col].dropna().values
         else:
-            st.error("CSV mein numerical column nahi mila.")
+            st.error("No numerical data found.")
             st.stop()
-
     else:
-        st.info("Demo data use ho raha hai.")
         np.random.seed(42)
-        series = np.cumsum(
-            np.random.normal(0, 1, 500)
-        ) + 100
+        data = np.cumsum(np.random.normal(0, 1, 500)) + 100
+        st.info("Demo data loaded.")
 
-    if len(series) < 30:
-        st.warning("Analysis ke liye kam az kam 30 observations chahiye.")
-        st.stop()
+    if len(data) >= 30:
+        fd = fractal_dimension(data)
+        volatility = np.std(np.diff(data))
 
-    result = analyze_series(series)
-
-    if result:
-        a, b, c = st.columns(3)
-
-        a.metric(
-            "Fractal Dimension",
-            "N/A" if result["Fractal Dimension"] is None
-            else f'{result["Fractal Dimension"]:.3f}'
-        )
-
-        b.metric(
-            "Volatility",
-            f'{result["Volatility (%)"]:.2f}%'
-        )
-
-        c.metric("Direction", result["Direction"])
+        x, y = st.columns(2)
+        x.metric("Estimated Fractal Dimension",
+                 f"{fd:.3f}" if fd is not None else "Unavailable")
+        y.metric("Volatility", f"{volatility:.3f}")
 
         fig = go.Figure()
-        fig.add_trace(go.Scatter(
-            y=series,
-            mode="lines",
-            name="Time Series"
-        ))
-
-        fig.update_layout(
-            template="plotly_dark",
-            title="Time Series Pattern",
-            xaxis_title="Observation",
-            yaxis_title="Value"
-        )
-
+        fig.add_trace(go.Scatter(y=data, name="Observed Pattern"))
+        fig.update_layout(template="plotly_dark",
+                          title="Pattern Structure")
         st.plotly_chart(fig, use_container_width=True)
 
-        st.subheader("Analysis Interpretation")
+        st.caption("Complexity measurement is exploratory, not a future prediction.")
 
-        fd = result["Fractal Dimension"]
+elif page == "Human Mind Analyzer":
+    st.title("Human Mind & Decision Intelligence")
 
-        if fd is not None:
-            if fd < 1.2:
-                st.success("Relatively smooth structure detected.")
-            elif fd < 1.6:
-                st.info("Moderate complexity detected.")
-            else:
-                st.warning("High complexity detected.")
+    decision = st.text_area("Describe your decision")
 
-        st.caption(
-            "Fractal dimension is an estimate dependent on "
-            "data length, scaling and noise. It is not a "
-            "standalone prediction of future movement."
-        )
+    impact = st.slider("Potential impact", 0, 100, 50)
+    confidence = st.slider("Confidence level", 0, 100, 50)
+    reversibility = st.slider("Reversibility", 0, 100, 50)
+    repetition = st.slider("How often have you repeated similar decisions?", 0, 100, 50)
 
-
-# ---------------- HUMAN DECISION ANALYZER ----------------
-
-elif page == "Human Decision Analyzer":
-
-    st.title("🧠 Human Decision Analyzer")
-
-    st.write(
-        "Evaluate a decision using impact, confidence, "
-        "reversibility and repetition."
-    )
-
-    decision = st.text_area(
-        "Describe your decision",
-        placeholder="Example: I want to invest in a new business."
-    )
-
-    impact = st.slider("Expected positive impact", 0, 100, 50)
-    confidence = st.slider("Confidence in this decision", 0, 100, 50)
-    reversibility = st.slider("Can this decision be reversed?", 0, 100, 50)
-    frequency = st.slider("How often have you made similar decisions?", 0, 100, 50)
-
-    if st.button("Analyze Decision", type="primary"):
-
+    if st.button("Analyze Decision"):
         if not decision.strip():
-            st.warning("Please describe your decision first.")
-
+            st.warning("Enter a decision first.")
         else:
-            score = decision_score(
-                impact, confidence, reversibility, frequency
+            score = (
+                impact * 0.35 +
+                confidence * 0.30 +
+                reversibility * 0.20 +
+                (100 - repetition) * 0.15
             )
 
-            st.metric("Decision Score", f"{score}/100")
+            st.metric("Decision Evaluation Score", f"{score:.1f}/100")
+            st.write("### Analysis")
+            st.write(decision)
 
             if score >= 70:
-                st.success("High evaluation score. Review assumptions before acting.")
+                st.success("Strong evaluation score. Check assumptions before acting.")
             elif score >= 40:
-                st.warning("Moderate evaluation score. More information may help.")
+                st.warning("Moderate evaluation. Review possible risks.")
             else:
-                st.error("Low evaluation score. Consider delaying and reassessing.")
+                st.error("Low evaluation. Consider reassessing the decision.")
 
-            st.write("### Decision Breakdown")
+            st.caption("Rule-based evaluation, not psychological diagnosis.")
 
-            st.json({
-                "Decision": decision,
-                "Impact": impact,
-                "Confidence": confidence,
-                "Reversibility": reversibility,
-                "Repetition": frequency,
-                "Evaluation Score": score
-            })
+elif page == "Business Intelligence":
+    st.title("Business Intelligence Engine")
 
-            st.caption(
-                "This is a transparent heuristic score, "
-                "not a psychological diagnosis or AI prediction."
-            )
+    revenue = st.number_input("Monthly revenue", min_value=0.0, value=100000.0)
+    costs = st.number_input("Monthly expenses", min_value=0.0, value=70000.0)
+    growth = st.slider("Expected monthly growth (%)", -30, 50, 5)
 
+    profit = revenue - costs
+    margin = profit / revenue * 100 if revenue else 0
 
-# ---------------- BUSINESS SIMULATOR ----------------
+    a, b = st.columns(2)
+    a.metric("Current Profit", f"{profit:,.0f}")
+    b.metric("Profit Margin", f"{margin:.1f}%")
 
-elif page == "Business Risk Simulator":
+    st.subheader("Business Lifecycle")
+    stage = st.selectbox("Current stage", [
+        "Idea", "Startup", "Early Operations",
+        "Growth", "Expansion", "Maturity", "Exit"
+    ])
+    st.info(f"Current lifecycle stage: {stage}")
 
-    st.title("📊 Business Risk & Future Simulator")
+    st.write("Business growth assumption:", f"{growth}% monthly")
 
-    st.write(
-        "Simulate possible one-month business profit "
-        "outcomes using Monte Carlo scenarios."
-    )
+elif page == "Future Simulator":
+    st.title("Future Scenario Simulator")
 
-    col1, col2 = st.columns(2)
+    revenue = st.number_input("Current revenue", min_value=0.0, value=100000.0)
+    costs = st.number_input("Current costs", min_value=0.0, value=70000.0)
+    growth = st.slider("Revenue growth assumption (%)", -30, 50, 5)
+    count = st.slider("Simulation runs", 500, 10000, 3000, 500)
 
-    with col1:
-        revenue = st.number_input(
-            "Current monthly revenue",
-            min_value=0.0,
-            value=100000.0
-        )
-
-        costs = st.number_input(
-            "Current monthly costs",
-            min_value=0.0,
-            value=70000.0
-        )
-
-    with col2:
-        growth = st.slider(
-            "Expected monthly revenue growth (%)",
-            -30, 50, 5
-        )
-
-        simulations = st.slider(
-            "Number of simulations",
-            500, 10000, 3000, step=500
-        )
-
-    if st.button("Run Future Simulation", type="primary"):
-
+    if st.button("Run Simulation", type="primary"):
         if revenue <= 0:
             st.error("Revenue must be greater than zero.")
-
         else:
-            results, margin = simulate_business(
-                revenue, costs, growth, simulations
-            )
+            results = monte_carlo(revenue, costs, growth, count)
 
-            positive_probability = np.mean(results > 0) * 100
-
-            st.subheader("Simulation Results")
-
-            c1, c2, c3 = st.columns(3)
-
-            c1.metric(
-                "Current Profit",
-                f"{revenue - costs:,.0f}"
-            )
-
-            c2.metric(
-                "Chance of Positive Profit",
-                f"{positive_probability:.1f}%"
-            )
-
-            c3.metric(
-                "Median Simulated Profit",
-                f"{np.median(results):,.0f}"
-            )
+            a, b, c = st.columns(3)
+            a.metric("Median Profit", f"{np.median(results):,.0f}")
+            b.metric("Positive Profit Probability", f"{np.mean(results > 0)*100:.1f}%")
+            c.metric("Worst 5% Outcome", f"{np.percentile(results, 5):,.0f}")
 
             fig = go.Figure()
-
-            fig.add_trace(go.Histogram(
-                x=results,
-                nbinsx=45,
-                name="Simulated Profit"
-            ))
-
-            fig.add_vline(
-                x=0,
-                line_dash="dash",
-                annotation_text="Break-even"
-            )
-
+            fig.add_trace(go.Histogram(x=results, nbinsx=40))
+            fig.add_vline(x=0, line_dash="dash")
             fig.update_layout(
                 template="plotly_dark",
-                title="Possible Future Profit Distribution",
-                xaxis_title="Profit",
-                yaxis_title="Number of Simulations"
+                title="Simulated Business Outcomes",
+                xaxis_title="Possible Profit",
+                yaxis_title="Scenario Frequency"
             )
-
             st.plotly_chart(fig, use_container_width=True)
 
-            st.write("### Risk Assessment")
+            st.caption("Illustrative scenarios based on assumptions, not guaranteed forecasts.")
 
-            if positive_probability >= 80:
-                st.success("Most simulated scenarios show positive profit.")
-            elif positive_probability >= 50:
-                st.warning("Results show meaningful business uncertainty.")
-            else:
-                st.error("Many simulated scenarios show a loss.")
+elif page == "Risk Intelligence":
+    st.title("Risk Intelligence Engine")
 
-            st.write({
-                "Worst 5% Scenario": round(np.percentile(results, 5), 2),
-                "Median Scenario": round(np.median(results), 2),
-                "Best 5% Scenario": round(np.percentile(results, 95), 2)
-            })
+    financial = st.slider("Financial risk", 0, 100, 30)
+    operational = st.slider("Operational risk", 0, 100, 30)
+    market = st.slider("Market risk", 0, 100, 30)
+    management = st.slider("Management risk", 0, 100, 30)
 
-            st.caption(
-                "Illustrative simulation only. Results depend on "
-                "assumed growth and cost distributions. They are "
-                "not forecasts or guarantees."
-            )
+    score = (
+        financial * 0.35 +
+        operational * 0.25 +
+        market * 0.25 +
+        management * 0.15
+    )
 
+    st.metric("Combined Risk Score", f"{score:.1f}/100")
 
-# ---------------- ABOUT ----------------
+    if score < 30:
+        st.success("Lower assessed risk")
+    elif score < 65:
+        st.warning("Moderate assessed risk")
+    else:
+        st.error("Higher assessed risk")
 
-elif page == "About FDIS":
+    st.write("### Risk Breakdown")
+    st.bar_chart(pd.DataFrame({
+        "Risk": [financial, operational, market, management]
+    }, index=["Financial", "Operational", "Market", "Management"]))
 
-    st.title("About FDIS")
+    st.caption("Scores are manually entered assessments, not validated risk predictions.")
 
-    st.markdown("""
-    **FDIS — Fractal Decision Intelligence System**
-
-    FDIS is an experimental platform designed to explore
-    patterns in human decisions, business performance and
-    numerical time-series data.
-
-    ### Core engines
-
-    - Fractal Pattern Analysis
-    - Human Decision Evaluation
-    - Business Risk Simulation
-    - Monte Carlo Scenario Analysis
-
-    ### Future development
-
-    - Real AI and machine learning models
-    - Historical pattern learning
-    - Multi-timeframe analysis
-    - Advanced business lifecycle modelling
-    - FTI Fractal Trading Intelligence integration
-    - Secure user accounts and saved analysis
-
-    **Important:** This prototype uses mathematical calculations
-    and transparent rules. It is not yet a trained AI system.
-    """)
+st.divider()
+st.caption("FDIS | Fractal Decision Intelligence System | Experimental Prototype")
