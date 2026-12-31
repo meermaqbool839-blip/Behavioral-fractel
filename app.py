@@ -1,101 +1,89 @@
 import streamlit as st
 import pandas as pd
+import numpy as np
 import matplotlib.pyplot as plt
 
-st.set_page_config(page_title="Attraction & Timing Engine", layout="centered")
-st.title("🧭 Connection & Attraction Timing Engine")
-st.caption("Distance ko magnet banane aur sahi waqt par kadam uthane ka behavioral framework.")
+st.set_page_config(page_title="Withdrawal & Peak Attraction Engine", layout="wide")
+st.title("💔➡️🧲 Withdrawal & Peak Attraction Engine")
+st.caption("Push-Pull loop, Trust Break, aur Chaser Withdrawal ke baad Girl's Mind & Value Realization Simulator.")
 
-st.header("1️⃣ Situation Parameters Set Karein")
+st.header("1️⃣ Scenario Parameters (Past se Present tak)")
 
-# --- Inputs ---
 col1, col2 = st.columns(2)
 
 with col1:
-    distance = st.slider("Current Distance / Gap (1=Close, 10=Bohot door)", 1, 10, 6)
-    vibe = st.slider("Mutual Connection / Feel (1-10)", 1, 10, 7)
-    values = st.slider("Values / Thinking Match (1-10)", 1, 10, 7)
+    trust_break = st.slider("Past Trust Break / Dukh ki Shiddat (1-10)", 1, 10, 8)
+    past_effort = st.slider("Larke ne pehle kitni koshish / pyaar dikhaya (1-10)", 1, 10, 9)
+    distance_gap = st.slider("Doori (Gaon/Gap) ka Asar (1-10)", 1, 10, 7)
 
 with col2:
-    balance = st.slider("Communication Balance (1=Aap zyada peeche, 5=Barabar, 10=Woh zyada)", 1, 10, 6)
-    self_calm = st.slider("Aapka Calm / Self-Control (1-10)", 1, 10, 6)
-    consistency = st.slider("Past Consistency / Warmth (1-10)", 1, 10, 6)
+    girl_oscillation = st.slider("Larki ka Push-Pull (Ignore vs Paas) (1-10)", 1, 10, 8)
+    boy_chase = st.slider("Wapsi ke baad Larke ki Chase Intensity (1-10)", 1, 10, 9)
+    withdrawal_strength = st.slider("Ab Larke ka Ignore / Withdrawal (1-10)", 1, 10, 8)
 
-current_phase = st.selectbox("Abhi ka Overall Phase kya lagta hai?", [
-    "Q1 — Accumulation (Distance / Observation / Base building)",
-    "Q2 — Testing / Push-Pull (Mixed signals / Confusion)",
-    "Q3 — Distribution (Clarity / Warmth / Direction)",
-    "Q4 — Decision (Continuation ya Reversal)"
-])
+genuine_move = st.checkbox("✅ Larka sach mein self-respect ke liye peeche hat raha hai (koi fake game nahi)", value=True)
 
-if st.button("🚀 Strategy & Timing Nikalein", type="primary"):
+if st.button("🔮 Simulate Girl's Emotions & Peak Attraction", type="primary"):
 
     st.divider()
-    st.header("2️⃣ Core Diagnosis: Distance vs Attraction")
+    st.header("2️⃣ Girl's Mind: Emotional Timeline after Withdrawal")
 
-    # 1. Fractal Push-Pull Loop
-    st.subheader("🔁 Fractal Pattern (Aapke Beech Ka Loop)")
-    if distance >= 6 and balance > 5:
-        st.warning("📌 **Over-Push Loop:** Distance zyada hai aur initiation aapki taraf zyada hai. Ismein agar aap aur push karenge, to 'pursuer-distancer' fractal banega jismein doosra aur peeche hat sakta hai.")
-        loop_advice = "Abhi direct chase kam karein; space ko natural rehne dein taake attraction ki value badhe."
-    elif distance >= 6 and balance <= 5:
-        st.info("📌 **Magnetic Gap:** Distance hai lekin dono taraf se balance thik hai. Yeh gap attraction ko build karne ke liye achha hai — bas low-pressure touchpoints maintain karein.")
-        loop_advice = "Chote, meaningful aur non-needy touchpoints se bridge banayein."
-    elif distance <= 4 and vibe >= 7:
-        st.success("📌 **Close & Warm Zone:** Distance kam hai aur vibe strong hai. Yahan slow aur steady progression sabse behtar hai.")
-        loop_advice = "Shared moments aur light curiosity se comfort ko deepen karein."
+    # Time stages (Weeks/Days)
+    stages = ["Stage 1:\nEgo / Confusion", "Stage 2:\nUnease / Checking", 
+              "Stage 3:\nMemory Replay", "Stage 4:\nPEAK VALUE / ATTRACT", 
+              "Stage 5:\nAction / Pull ya Let Go"]
+
+    # Emotional Intensity Calculation
+    base_pull = (past_effort * 0.4) + (withdrawal_strength * 0.35) + (distance_gap * 0.25)
+    ego_resistance = (trust_break * 0.5) + (girl_oscillation * 0.5)
+
+    emotions = [
+        max(1, 10 - ego_resistance * 0.5),                 # Stage 1: Ego high, emotional pull low
+        min(10, base_pull * 0.6 + 1),                      # Stage 2: Unease rising
+        min(10, base_pull * 0.85 + 1),                     # Stage 3: Nostalgia/Memory hits
+        min(10, base_pull * 1.15),                         # Stage 4: Peak Attraction (Insane Point)
+        min(10, (base_pull * 0.9) - (ego_resistance * 0.2)) # Stage 5: Either reaches out or ego wins
+    ]
+
+    # Plot
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.plot(stages, emotions, marker='o', linewidth=3, color='crimson')
+    ax.fill_between(range(len(stages)), emotions, alpha=0.2, color='pink')
+    ax.set_ylim(0, 11)
+    ax.set_ylabel("Emotional Pull / Value Realization (1-10)")
+    ax.set_title("Emotional Curve: Ignore hone ke baad Larki ke Dil/Dimagh ka Safar")
+    ax.grid(True, linestyle='--', alpha=0.5)
+    st.pyplot(fig)
+
+    peak_score = round(emotions[3], 1)
+    st.metric("🔥 Peak Attraction / Insane Point Score", f"{peak_score}/10")
+
+    # Stage-by-stage detailed psychology
+    st.subheader("🧠 Stage-wise Mind Analysis")
+
+    st.info(f"**Stage 1 (Ego & Denial):** Larki sochegi 'Thoda naraaz hai, maine pehle bhi ignore kiya tha to wapas aaya tha.' Trust break ({trust_break}/10) ki wajah se uska ego shield abhi strong hai.")
+
+    st.warning(f"**Stage 2 (Unease & Hyper-Awareness):** Jab larka consistently ignore karega, to uska dimagh 'Availability Loss' notice karega. Woh chupke se check karegi ke woh kahan hai, kiske saath hai. Ye phase {round(emotions[1],1)}/10 tak pahunchta hai.")
+
+    st.info(f"**Stage 3 (Memory Replay & Nostalgia):** Kyunki larke ne past mein {past_effort}/10 effort dikhaya tha, ab jab woh door hai to dimagh negative bhool kar uski sacchi koshish yaad karta hai. 'Kya maine usay galat samjha?' wala thought aata hai.")
+
+    if peak_score >= 8:
+        st.success(f"🔥 **Stage 4 (PEAK ATTRACTION — Insane Point {peak_score}/10):** Yahan Scarcity (kami), Respect (usne self-respect dikhaya), aur Fear of Loss ek saath hit karte hain. Larki ko ehsaas hota hai ke *'Yeh sach mein mujhe bahut chahta tha, aur ab shayad main isay kho rahi hoon.'* Yahi wo point hai jahan value aur attraction apne peak par hoti hai.")
     else:
-        st.info("📌 **Neutral / Building Phase:** Pattern abhi ban raha hai. Consistency aur calm energy sabse zaroori hai.")
-        loop_advice = "Apni energy ko stable rakhein aur mixed signals se bachein."
+        st.warning(f"⚠️ **Stage 4 (Peak Point weak hai — {peak_score}/10):** Kyunki trust break ya push-pull zyada hai, ya past effort kam tha, isliye larki ke ego/defense ne attraction ko block kar diya hai. Yahan ignore karne se woh aur door ho sakti hai.")
 
-    # 2. Emergence & Butterfly Effect (How to attract)
-    st.subheader("🦋 High-Leverage Attraction Moves (Butterfly Effect)")
-    st.write("Bare dramatic moves ke bajaye yeh chote local rules sabse zyada asar dikhayenge:")
+    st.warning(f"**Stage 5 (Final Action):** Peak ke baad do raste hain — ya to woh khud **ek chota sa positive signal / reach-out** karegi (agar ego kam hai), ya phir apni past hurt ({trust_break}/10) ki wajah se **mazeed chup / cold** ho jayegi.")
 
-    if self_calm < 6:
-        st.error("🔴 **Calm Energy Pehle:** Aapka self-control abhi kam hai (overthinking/urgency). Attraction calm & grounded energy se emerge hoti hai. Pehle apni urgency ko control karein.")
-    
-    if balance > 6:
-        st.write("• **Initiation Balance:** Kuch din/baatein unki taraf se aane dein. Har baar pehla message aap na karein.")
+    # Reality / Guidance Box
+    st.subheader("⚖️ Reality Check: Kya Yeh Sahi Kadam Hai?")
+    if not genuine_move:
+        st.error("🚨 **Manipulation Alert:** Agar aap sirf usay trigger karne ke liye ignore kar rahe hain, to yeh backfire karega. Larkiyan mixed games jaldi pakad leti hain. Withdrawal tabhi kaam karta hai jab aap waqai apni energy wapas apni life mein lagate hain.")
     else:
-        st.write("• **Low-Pressure Hooks:** Koi bhi direct demand/validation maange bina, halka aur interesting topic/context share karein.")
-
-    st.write("• **Self-Organization (Space):** Apni life, goals aur calm vibe ko visible rakhein — yeh bina kisi forcing ke attraction ko naturally emerge karne deta hai.")
-    st.write("• **Values Mirroring:** Unki thinking/values ke sath genuine interest dikhayein, sirf approval ke liye nahi.")
-
-    # 3. Timing: Kab Kadam Uthana Hai (Quarterly Logic)
-    st.subheader("⏳ Kab Aage Kadam Uthana Hai? (Timing Signal)")
-
-    if current_phase.startswith("Q1"):
-        signal = "🟡 HOLD / OBSERVE"
-        timing_text = "Abhi **Q1 (Accumulation)** hai: Distance aur base building ka waqt. Bara emotional ya direct move abhi jaldbazi hogi. Chote positive interactions se trust build karein."
-    elif current_phase.startswith("Q2"):
-        signal = "🔴 WAIT & CALIBRATE"
-        timing_text = "Abhi **Q2 (Testing/Manipulation phase)** hai: Mixed signals ya confusion ho sakti hai. Is waqt direct kadam uthana ya proof maangna nuksan de sakta hai. Calm reh kar pattern dekhein."
-    elif current_phase.startswith("Q3"):
-        signal = "🟢 GREEN — STEP FORWARD"
-        timing_text = "Abhi **Q3 (Distribution/Clarity)** hai: Yeh clarity aur direction ka phase hai. Agar warmth/consistency theek hai, to ek clear, respectful aur low-pressure step (meet/invite ya honest interest show) lene ka sahi waqt hai."
-    else:
-        signal = "🟠 DECIDE / BOUNDARY"
-        timing_text = "Abhi **Q4 (Decision)** hai: Trend continue ya reverse hone ka phase. Agar green signals mil rahe hain to clear step lein; agar mixed hain to respectfully boundary/space dein."
-
-    st.metric("Timing Signal", signal)
-    st.info(timing_text)
-
-    # 4. Action Plan & Scorecard
-    st.subheader("📋 Practical Action Plan")
-    st.write(f"**Loop Rule:** {loop_advice}")
-    if distance >= 6:
-        st.write("• **Distance Management:** Roz ke heavy texts ki jagah 2–3 high-quality, light interactions rakhein.")
-    if vibe >= 7:
-        st.write("• **Mutual Feel Leverage:** Kyunki connection feel ho raha hai, isliye genuine curiosity aur shared humor par focus karein, pressure par nahi.")
-    if values >= 7:
-        st.write("• **Deep Alignment:** Thinking/values match hain — in par subtle respect dikhayein taake connection unique lage.")
-    st.write("• **Golden Timing Rule:** Jab calm ho, balance barabar lage, aur Q3/Q4 clear green de — tab **ek clear, confident aur respectful kadam** uthayein. Q1/Q2 mein space aur observation zyada powerful hai.")
+        st.success("✅ **Healthy Withdrawal:** Aapne koshish ki, respect ke sath peeche hate. Ab aapki duty hai ke aap **consistent rahein apne ignore/space mein** — na 2 din baad wapas jump karein. Asli attraction tabhi 'emerge' hoti hai jab gap real ho.")
 
     # Summary Table
-    summary = pd.DataFrame({
-        "Factor": ["Distance", "Mutual Vibe", "Balance (Aap vs Woh)", "Self Calm", "Values Match"],
-        "Score": [f"{distance}/10", f"{vibe}/10", f"{balance}/10", f"{self_calm}/10", f"{values}/10"]
+    df_sum = pd.DataFrame({
+        "Element": ["Trust Break (Past Hurt)", "Past Effort", "Distance Effect", "Push-Pull Loop", "Withdrawal Power"],
+        "Score": [f"{trust_break}/10", f"{past_effort}/10", f"{distance_gap}/10", f"{girl_oscillation}/10", f"{withdrawal_strength}/10"]
     })
-    st.dataframe(summary, use_container_width=True)
+    st.dataframe(df_sum, use_container_width=True)
