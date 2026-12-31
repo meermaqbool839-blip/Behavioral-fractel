@@ -1,76 +1,206 @@
 
-import streamlit as st
+import os
+import sqlite3
+from datetime import datetime
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-import sqlite3
-from datetime import datetime
+import streamlit as st
+from openai import OpenAI
 from sklearn.ensemble import IsolationForest, RandomForestRegressor
-from sklearn.preprocessing import StandardScaler
 
-# ================= APP CONFIG =================
+
+# =====================================================
+# 1. APP CONFIGURATION
+# =====================================================
 
 st.set_page_config(
-    page_title="FDIS Intelligence System",
+    page_title="FDIS | Fractal Decision Intelligence",
     page_icon="🧠",
     layout="wide"
 )
 
 st.markdown("""
 <style>
-.stApp {background:#090d16;color:#f2f4f8;}
-[data-testid="stSidebar"] {background:#111827;}
-[data-testid="stMetric"] {
- background:#172131;
- border:1px solid #29384c;
- padding:15px;
- border-radius:12px;
+.stApp {
+    background: #090d16;
+    color: #edf2f7;
 }
-h1,h2,h3 {color:#dce7f5;}
+[data-testid="stSidebar"] {
+    background: #111827;
+}
+[data-testid="stMetric"] {
+    background: #172131;
+    border: 1px solid #29384c;
+    padding: 15px;
+    border-radius: 12px;
+}
+.stChatMessage {
+    border-radius: 12px;
+}
+h1, h2, h3 {
+    color: #e5edf8;
+}
 </style>
 """, unsafe_allow_html=True)
 
-# ================= DATABASE =================
 
-conn = sqlite3.connect("fdis_data.db", check_same_thread=False)
+# =====================================================
+# 2. OPENAI CONNECTION
+# =====================================================
+
+try:
+    API_KEY = st.secrets.get("OPENAI_API_KEY", "")
+except Exception:
+    API_KEY = ""
+
+API_KEY = API_KEY or os.getenv("OPENAI_API_KEY", "")
+
+try:
+    MODEL = st.secrets.get("OPENAI_MODEL", "gpt-6.3-astra")
+except Exception:
+    MODEL = os.getenv("OPENAI_MODEL", "gpt-6.3-astra")
+
+client = OpenAI(api_key=API_KEY) if API_KEY else None
+
+
+FDIS_INSTRUCTIONS = """
+Tum FDIS ho: Fractal Decision Intelligence System.
+
+Tumhara kaam insani decisions, personal situations, business,
+risk aur future ke possible scenarios ko samajhna hai.
+
+LANGUAGE:
+- Har jawab Roman Urdu mein do.
+- Urdu script use na karo.
+- English technical terms zaroorat par use kar sakte ho.
+- User jis zuban mein sawal kare, jawab Roman Urdu mein hi do.
+- Natural, simple aur friendly Roman Urdu likho.
+
+INTELLIGENCE:
+- User ki poori situation samjho.
+- Sirf generic jawab mat do.
+- Problem ke possible causes identify karo.
+- Repeated behaviour aur patterns samjhao.
+- Relevant information missing ho to sawal poochho.
+- Possible future scenarios aur unki uncertainty batao.
+- Risk, benefits aur trade-offs explain karo.
+- Practical aur realistic next steps do.
+- User ke pichle messages ka context use karo.
+- Facts, assumptions aur guesses mein farq rakho.
+- Bina evidence exact future prediction mat karo.
+- User ko judge, shame ya blame mat karo.
+
+HUMAN MIND:
+- Emotions aur behaviour par empathetic tareeqe se baat karo.
+- Psychological diagnosis mat do.
+- Agar user immediate danger, self-harm ya kisi aur ko harm
+  karne ka irada bataye, to safety ko priority do aur foran
+  trusted person ya local emergency/professional help lene ko kaho.
+
+BUSINESS:
+- Revenue, expenses, customers, operations, competition,
+  cash flow aur business lifecycle ko consider karo.
+- Data na ho to assumptions clear rakho.
+- Profit ya growth guarantee mat karo.
+
+ANSWER STYLE:
+Situation ki samajh
+Mumkin wajahen
+Hidden patterns
+Possible future scenarios
+Risks
+Practical next steps
+
+Har sawal par zaroori nahi ke ye tamam headings use karo.
+Simple sawal ka simple jawab do.
+"""
+
+
+def ask_fdis(question, history):
+    if client is None:
+        raise ValueError(
+            "OPENAI_API_KEY configure nahi hai. "
+            "Streamlit Secrets mein API key add karo."
+        )
+
+    messages = []
+
+    for msg in history[-12:]:
+        messages.append({
+            "role": msg["role"],
+            "content": msg["content"]
+        })
+
+    messages.append({
+        "role": "user",
+        "content": question
+    })
+
+    response = client.responses.create(
+        model=MODEL,
+        instructions=FDIS_INSTRUCTIONS,
+        input=messages
+    )
+
+    return response.output_text
+
+
+# =====================================================
+# 3. DATABASE
+# =====================================================
+
+conn = sqlite3.connect(
+    "fdis_database.db",
+    check_same_thread=False
+)
 
 conn.execute("""
 CREATE TABLE IF NOT EXISTS decisions (
- id INTEGER PRIMARY KEY AUTOINCREMENT,
- date TEXT,
- decision TEXT,
- score REAL
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT,
+    decision TEXT,
+    evaluation REAL
 )
 """)
+
 conn.commit()
+
 
 def save_decision(decision, score):
     conn.execute(
-        "INSERT INTO decisions (date, decision, score) VALUES (?, ?, ?)",
+        "INSERT INTO decisions (created_at, decision, evaluation) VALUES (?, ?, ?)",
         (datetime.now().isoformat(), decision, score)
     )
     conn.commit()
 
-# ================= FRACTAL ENGINE =================
+
+# =====================================================
+# 4. FRACTAL ENGINE
+# =====================================================
 
 def higuchi_dimension(data, kmax=8):
     x = np.asarray(data, dtype=float)
+    x = x[np.isfinite(x)]
 
     if len(x) < 40 or np.std(x) == 0:
         return None
 
-    scales, lengths = [], []
+    scales = []
+    lengths = []
 
-    for k in range(1, kmax + 1):
+    for k in range(1, min(kmax, len(x) // 4) + 1):
         values = []
 
         for m in range(k):
             segment = x[m::k]
+
             if len(segment) < 2:
                 continue
 
             length = np.sum(np.abs(np.diff(segment)))
-            length *= (len(x)-1) / ((len(segment)-1)*k)
+            length *= (len(x) - 1) / ((len(segment) - 1) * k)
             values.append(length)
 
         if values and np.mean(values) > 0:
@@ -81,7 +211,7 @@ def higuchi_dimension(data, kmax=8):
         return None
 
     slope = np.polyfit(
-        np.log(1/np.array(scales)),
+        np.log(1 / np.array(scales)),
         np.log(np.array(lengths)),
         1
     )[0]
@@ -89,32 +219,40 @@ def higuchi_dimension(data, kmax=8):
     return float(np.clip(slope, 0, 2))
 
 
-# ================= MACHINE LEARNING =================
+def analyze_patterns(data):
+    x = np.asarray(data, dtype=float)
+    x = x[np.isfinite(x)]
 
-def detect_anomalies(data):
-    x = np.asarray(data).reshape(-1, 1)
+    if len(x) < 40:
+        raise ValueError("Kam az kam 40 numerical observations chahiye.")
+
+    fd = higuchi_dimension(x)
 
     model = IsolationForest(
         contamination=0.05,
         random_state=42
     )
 
-    labels = model.fit_predict(x)
-    return labels == -1
+    anomaly_flags = model.fit_predict(x.reshape(-1, 1)) == -1
+
+    return fd, anomaly_flags
 
 
-def train_forecaster(data, steps=5):
-    data = np.asarray(data, dtype=float)
+def forecast_series(data, steps=10):
+    x = np.asarray(data, dtype=float)
+    x = x[np.isfinite(x)]
 
     lag = 5
-    if len(data) < 40:
+
+    if len(x) < 40:
         return None
 
-    X, y = [], []
+    features = []
+    targets = []
 
-    for i in range(lag, len(data)):
-        X.append(data[i-lag:i])
-        y.append(data[i])
+    for i in range(lag, len(x)):
+        features.append(x[i-lag:i])
+        targets.append(x[i])
 
     model = RandomForestRegressor(
         n_estimators=100,
@@ -122,337 +260,617 @@ def train_forecaster(data, steps=5):
         random_state=42
     )
 
-    model.fit(X, y)
+    model.fit(np.array(features), np.array(targets))
 
-    window = list(data[-lag:])
-    forecasts = []
+    window = list(x[-lag:])
+    predictions = []
 
     for _ in range(steps):
-        prediction = float(model.predict(
-            np.array(window[-lag:]).reshape(1, -1)
-        )[0])
+        prediction = float(
+            model.predict(
+                np.array(window[-lag:]).reshape(1, -1)
+            )[0]
+        )
 
-        forecasts.append(prediction)
+        predictions.append(prediction)
         window.append(prediction)
 
-    return forecasts
+    return predictions
 
 
-# ================= NAVIGATION =================
+# =====================================================
+# 5. SIDEBAR
+# =====================================================
 
-st.sidebar.title("FDIS")
-st.sidebar.caption("Fractal Decision Intelligence")
+st.sidebar.title("🧠 FDIS")
+st.sidebar.caption("Fractal Decision Intelligence System")
 
 page = st.sidebar.radio(
-    "INTELLIGENCE MODULES",
+    "MAIN NAVIGATION",
     [
         "Command Center",
-        "Fractal AI Lab",
-        "Human Mind Intelligence",
+        "AI Human Mind",
+        "Fractal Intelligence",
         "Business Intelligence",
         "Future Simulator",
-        "Risk Detection",
+        "Risk Intelligence",
         "Decision History"
     ]
 )
 
-# ================= DASHBOARD =================
+st.sidebar.divider()
+
+if client:
+    st.sidebar.success("AI Connection Configured")
+else:
+    st.sidebar.error("AI API Key Missing")
+
+st.sidebar.caption("FDIS Experimental Platform")
+
+
+# =====================================================
+# 6. COMMAND CENTER
+# =====================================================
 
 if page == "Command Center":
 
-    st.title("FDIS | Intelligence Command Center")
-    st.caption("Fractal patterns • Machine Learning • Decision Intelligence")
+    st.title("FDIS Intelligence Command Center")
 
-    a,b,c = st.columns(3)
-    a.metric("System", "ONLINE")
-    b.metric("ML Engines", "2")
-    c.metric("Version", "2.0")
+    st.write(
+        "Fractal analysis, human intelligence, business "
+        "understanding aur future scenario simulation."
+    )
+
+    a, b, c = st.columns(3)
+
+    a.metric("Platform", "ONLINE")
+    b.metric("AI Assistant", "CONNECTED" if client else "NOT CONFIGURED")
+    c.metric("Intelligence Engines", "5")
 
     st.divider()
 
-    st.subheader("Intelligence Architecture")
-
     modules = [
-        ("01","Fractal Engine","Mathematical complexity analysis"),
-        ("02","Machine Learning","Pattern anomalies and forecasting"),
-        ("03","Mind Engine","Decision evaluation"),
-        ("04","Business Engine","Business performance analysis"),
-        ("05","Risk Engine","Risk and unusual pattern detection"),
-        ("06","Future Simulator","Possible future scenarios")
+        ("01", "AI Human Mind", "Personal situations aur decisions ka analysis"),
+        ("02", "Fractal Intelligence", "Numerical patterns aur complexity"),
+        ("03", "Business Intelligence", "Business performance aur lifecycle"),
+        ("04", "Future Simulator", "Possible future scenarios"),
+        ("05", "Risk Intelligence", "Potential risks aur warning signals")
     ]
 
-    for i in range(0,len(modules),2):
-        left,right = st.columns(2)
-        for col,item in zip([left,right],modules[i:i+2]):
+    for i in range(0, len(modules), 2):
+        left, right = st.columns(2)
+
+        for col, item in zip([left, right], modules[i:i+2]):
             with col:
                 with st.container(border=True):
-                    st.subheader(item[0]+" | "+item[1])
+                    st.subheader(item[0] + " | " + item[1])
                     st.write(item[2])
 
-    st.info("Select an intelligence module from the sidebar.")
+    st.info(
+        "AI Human Mind section mein apni koi bhi situation "
+        "Roman Urdu mein likh kar analysis le sakte ho."
+    )
 
-# ================= FRACTAL AI LAB =================
 
-elif page == "Fractal AI Lab":
+# =====================================================
+# 7. AI HUMAN MIND
+# =====================================================
 
-    st.title("Fractal & Machine Learning Lab")
+elif page == "AI Human Mind":
 
-    uploaded = st.file_uploader(
-        "Upload historical numerical data CSV",
+    st.title("🧠 FDIS Human Mind Intelligence")
+
+    st.write(
+        "Apni personal, family, career, business ya daily life "
+        "ki koi bhi situation Roman Urdu mein likho."
+    )
+
+    if "fdis_chat" not in st.session_state:
+        st.session_state.fdis_chat = []
+
+    for message in st.session_state.fdis_chat:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    question = st.chat_input(
+        "Misal: Mera business down ho raha hai, kya wajah ho sakti hai?"
+    )
+
+    if question:
+
+        previous_history = st.session_state.fdis_chat.copy()
+
+        st.session_state.fdis_chat.append({
+            "role": "user",
+            "content": question
+        })
+
+        with st.chat_message("user"):
+            st.markdown(question)
+
+        with st.chat_message("assistant"):
+
+            with st.spinner("FDIS tumhari situation analyze kar raha hai..."):
+
+                try:
+                    answer = ask_fdis(
+                        question,
+                        previous_history
+                    )
+
+                    st.markdown(answer)
+
+                    st.session_state.fdis_chat.append({
+                        "role": "assistant",
+                        "content": answer
+                    })
+
+                except Exception as error:
+                    st.error(
+                        "AI response nahi mil saka. "
+                        "API key, model access aur billing check karo."
+                    )
+                    st.caption(str(error))
+
+                    st.session_state.fdis_chat.pop()
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        if st.button("New Conversation"):
+            st.session_state.fdis_chat = []
+            st.rerun()
+
+    with col2:
+        if st.button("Download Conversation"):
+            chat_text = "\n\n".join(
+                f"{m['role'].upper()}: {m['content']}"
+                for m in st.session_state.fdis_chat
+            )
+
+            st.download_button(
+                "Download Chat",
+                chat_text,
+                "fdis_conversation.txt"
+            )
+
+
+# =====================================================
+# 8. FRACTAL INTELLIGENCE
+# =====================================================
+
+elif page == "Fractal Intelligence":
+
+    st.title("🔬 Fractal Intelligence Engine")
+
+    st.write(
+        "CSV upload karke numerical time-series patterns "
+        "aur unusual observations analyze karo."
+    )
+
+    file = st.file_uploader(
+        "Upload historical data CSV",
         type=["csv"]
     )
 
-    if uploaded:
-        df = pd.read_csv(uploaded)
-        columns = df.select_dtypes(include=np.number).columns.tolist()
+    if file:
 
-        if not columns:
-            st.error("CSV must contain numerical data.")
+        df = pd.read_csv(file)
+
+        numeric_columns = df.select_dtypes(
+            include=np.number
+        ).columns.tolist()
+
+        if not numeric_columns:
+            st.error("CSV mein numerical column nahi mila.")
             st.stop()
 
-        column = st.selectbox("Select data series",columns)
-        data = df[column].dropna().values.astype(float)
+        selected = st.selectbox(
+            "Numerical column select karo",
+            numeric_columns
+        )
+
+        data = df[selected].dropna().values
 
     else:
+
         np.random.seed(42)
-        data = np.cumsum(np.random.normal(0,1,500))+100
-        st.info("Demo time-series data loaded. Upload your own data for analysis.")
+        data = np.cumsum(
+            np.random.normal(0, 1, 500)
+        ) + 100
+
+        st.info("Demo data loaded hai. Apna CSV bhi upload kar sakte ho.")
 
     if len(data) < 40:
-        st.warning("At least 40 observations are required.")
+        st.warning("Kam az kam 40 observations zaroori hain.")
         st.stop()
 
-    fd = higuchi_dimension(data)
-    anomalies = detect_anomalies(data)
-    forecasts = train_forecaster(data)
+    fd, anomalies = analyze_patterns(data)
+    forecasts = forecast_series(data)
 
-    a,b,c = st.columns(3)
+    a, b, c = st.columns(3)
 
-    a.metric("Fractal Dimension",
-             f"{fd:.3f}" if fd is not None else "N/A")
-    b.metric("Detected Anomalies",int(anomalies.sum()))
-    c.metric("Data Points",len(data))
+    a.metric(
+        "Fractal Dimension",
+        f"{fd:.3f}" if fd is not None else "N/A"
+    )
+
+    b.metric(
+        "Anomalies Detected",
+        int(anomalies.sum())
+    )
+
+    c.metric(
+        "Observations",
+        len(data)
+    )
 
     fig = go.Figure()
 
     fig.add_trace(go.Scatter(
         y=data,
-        name="Observed Data",
-        mode="lines"
+        mode="lines",
+        name="Historical Data"
     ))
 
-    positions = np.where(anomalies)[0]
+    anomaly_indices = np.where(anomalies)[0]
 
     fig.add_trace(go.Scatter(
-        x=positions,
+        x=anomaly_indices,
         y=data[anomalies],
         mode="markers",
-        name="Anomalies",
-        marker=dict(color="red",size=8)
+        name="Unusual Observations",
+        marker=dict(color="red", size=8)
     ))
 
     if forecasts:
-        future_x = list(range(len(data),len(data)+len(forecasts)))
+        future_x = list(
+            range(len(data), len(data) + len(forecasts))
+        )
 
         fig.add_trace(go.Scatter(
             x=future_x,
             y=forecasts,
             mode="lines+markers",
-            name="ML Forecast",
+            name="Experimental Forecast",
             line=dict(dash="dash")
         ))
 
     fig.update_layout(
         template="plotly_dark",
-        title="Pattern, Anomalies and Forecast",
+        title="Fractal Pattern and Anomaly Analysis",
         xaxis_title="Observation",
         yaxis_title="Value"
     )
 
-    st.plotly_chart(fig,use_container_width=True)
-
-    st.subheader("Machine Learning Findings")
-
-    st.write("Anomaly detection: Isolation Forest")
-    st.write("Forecasting: Random Forest regression")
+    st.plotly_chart(fig, use_container_width=True)
 
     st.warning(
-        "Forecasts are experimental. Random Forest recursive forecasts "
-        "can drift and must be validated on unseen historical data."
+        "Fractal dimension aur ML forecast exploratory estimates hain. "
+        "Inhein guaranteed future prediction na samjhein."
     )
 
-    if fd is not None:
-        st.write("Estimated fractal dimension:",round(fd,4))
 
-# ================= HUMAN MIND =================
-
-elif page == "Human Mind Intelligence":
-
-    st.title("Human Decision Intelligence")
-
-    decision = st.text_area("Describe your decision")
-
-    impact = st.slider("Potential impact",0,100,50)
-    confidence = st.slider("Confidence in information",0,100,50)
-    reversibility = st.slider("Ability to reverse decision",0,100,50)
-    repetition = st.slider("Similar past mistakes / repetition",0,100,30)
-
-    if st.button("Analyze and Save Decision"):
-
-        if not decision.strip():
-            st.error("Describe your decision first.")
-
-        else:
-            score = (
-                impact*0.30 +
-                confidence*0.30 +
-                reversibility*0.20 +
-                (100-repetition)*0.20
-            )
-
-            save_decision(decision,score)
-
-            st.metric("Decision Evaluation",f"{score:.1f}/100")
-
-            if score >= 70:
-                st.success("Strong evaluation score. Verify assumptions.")
-            elif score >= 40:
-                st.warning("More information and risk review recommended.")
-            else:
-                st.error("Weak evaluation. Reconsider before acting.")
-
-            st.info("Decision saved to FDIS history.")
-
-# ================= BUSINESS =================
+# =====================================================
+# 9. BUSINESS INTELLIGENCE
+# =====================================================
 
 elif page == "Business Intelligence":
 
-    st.title("Business Intelligence Engine")
+    st.title("🏢 Business Intelligence Engine")
 
-    revenue = st.number_input("Monthly revenue",min_value=0.0,value=100000.0)
-    costs = st.number_input("Monthly expenses",min_value=0.0,value=70000.0)
+    st.write(
+        "Apne business ke current numbers enter karo."
+    )
 
-    growth = st.slider("Expected monthly revenue growth (%)",-30,50,5)
+    col1, col2 = st.columns(2)
 
-    profit = revenue-costs
-    margin = profit/revenue*100 if revenue else 0
+    with col1:
+        revenue = st.number_input(
+            "Monthly revenue",
+            min_value=0.0,
+            value=100000.0
+        )
 
-    a,b,c = st.columns(3)
-    a.metric("Revenue",f"{revenue:,.0f}")
-    b.metric("Profit",f"{profit:,.0f}")
-    c.metric("Profit Margin",f"{margin:.1f}%")
+        expenses = st.number_input(
+            "Monthly expenses",
+            min_value=0.0,
+            value=70000.0
+        )
+
+    with col2:
+        customers = st.number_input(
+            "Monthly customers",
+            min_value=0,
+            value=100
+        )
+
+        growth = st.slider(
+            "Expected monthly growth (%)",
+            -30, 50, 5
+        )
 
     stage = st.selectbox(
         "Business lifecycle stage",
-        ["Idea","Startup","Operations","Growth","Expansion","Maturity","Exit"]
+        [
+            "Idea",
+            "Startup",
+            "Early Operations",
+            "Growth",
+            "Expansion",
+            "Maturity",
+            "Exit"
+        ]
     )
 
-    st.subheader("Business Assessment")
-    st.write("Current lifecycle:",stage)
+    profit = revenue - expenses
+    margin = profit / revenue * 100 if revenue > 0 else 0
+
+    a, b, c = st.columns(3)
+
+    a.metric("Revenue", f"{revenue:,.0f}")
+    b.metric("Expenses", f"{expenses:,.0f}")
+    c.metric("Profit", f"{profit:,.0f}")
+
+    st.metric("Profit Margin", f"{margin:.1f}%")
+
+    st.write("Business stage:", stage)
+    st.write("Customers:", customers)
+    st.write("Growth assumption:", f"{growth}%")
 
     if profit < 0:
-        st.error("Business currently operates at a loss.")
+        st.error("Current figures ke mutabiq business loss mein hai.")
     elif margin < 15:
-        st.warning("Profit margin is relatively low.")
+        st.warning("Profit margin par nazar rakhna zaroori hai.")
     else:
-        st.success("Current operating figures show a positive margin.")
+        st.success("Entered figures ke mutabiq business profitable hai.")
 
-    st.caption("This is an assessment of entered figures, not an audited business valuation.")
+    if st.button("Ask AI to Analyze My Business"):
 
-# ================= FUTURE SIMULATOR =================
+        prompt = f"""
+        Mere business ka analysis karo.
+
+        Monthly revenue: {revenue}
+        Monthly expenses: {expenses}
+        Monthly customers: {customers}
+        Expected growth: {growth} percent
+        Lifecycle stage: {stage}
+
+        Roman Urdu mein possible problems, opportunities,
+        risks aur next steps samjhao.
+        """
+
+        try:
+            with st.spinner("Business analysis ho raha hai..."):
+                answer = ask_fdis(prompt, [])
+
+            st.subheader("FDIS AI Business Analysis")
+            st.markdown(answer)
+
+        except Exception as error:
+            st.error("AI analysis failed. API connection check karo.")
+            st.caption(str(error))
+
+
+# =====================================================
+# 10. FUTURE SIMULATOR
+# =====================================================
 
 elif page == "Future Simulator":
 
-    st.title("Monte Carlo Future Simulator")
+    st.title("🔮 Future Scenario Simulator")
 
-    revenue = st.number_input("Current monthly revenue",min_value=1.0,value=100000.0)
-    costs = st.number_input("Current monthly costs",min_value=0.0,value=70000.0)
-    growth = st.slider("Expected growth (%)",-30,50,5)
-    count = st.slider("Simulation count",500,10000,3000,500)
+    st.write(
+        "Business revenue aur expenses ke assumptions par "
+        "possible future outcomes simulate karo."
+    )
 
-    if st.button("Simulate Future"):
+    revenue = st.number_input(
+        "Current monthly revenue",
+        min_value=1.0,
+        value=100000.0
+    )
 
-        rng = np.random.default_rng(42)
+    expenses = st.number_input(
+        "Current monthly expenses",
+        min_value=0.0,
+        value=70000.0
+    )
 
-        g = rng.normal(growth/100,0.08,count)
-        c = rng.normal(0.04,0.05,count)
+    growth = st.slider(
+        "Expected monthly revenue growth (%)",
+        -30, 50, 5
+    )
 
-        outcomes = revenue*(1+g)-costs*(1+c)
+    runs = st.slider(
+        "Simulation runs",
+        500, 10000, 3000, 500
+    )
 
-        a,b,c = st.columns(3)
+    if st.button("Run Future Simulation", type="primary"):
 
-        a.metric("Median Profit",f"{np.median(outcomes):,.0f}")
-        b.metric("Positive Profit Probability",f"{np.mean(outcomes>0)*100:.1f}%")
-        c.metric("Worst 5% Scenario",f"{np.percentile(outcomes,5):,.0f}")
+        rng = np.random.default_rng()
+
+        revenue_growth = rng.normal(
+            growth / 100,
+            0.08,
+            runs
+        )
+
+        cost_growth = rng.normal(
+            0.04,
+            0.05,
+            runs
+        )
+
+        future_revenue = revenue * (1 + revenue_growth)
+        future_costs = expenses * (1 + cost_growth)
+
+        outcomes = future_revenue - future_costs
+
+        positive_probability = np.mean(outcomes > 0) * 100
+
+        a, b, c = st.columns(3)
+
+        a.metric(
+            "Median Profit",
+            f"{np.median(outcomes):,.0f}"
+        )
+
+        b.metric(
+            "Positive Profit Scenarios",
+            f"{positive_probability:.1f}%"
+        )
+
+        c.metric(
+            "Worst 5% Scenario",
+            f"{np.percentile(outcomes, 5):,.0f}"
+        )
 
         fig = go.Figure()
-        fig.add_trace(go.Histogram(x=outcomes,nbinsx=50))
-        fig.add_vline(x=0,line_dash="dash")
+
+        fig.add_trace(go.Histogram(
+            x=outcomes,
+            nbinsx=45,
+            name="Possible Outcomes"
+        ))
+
+        fig.add_vline(
+            x=0,
+            line_dash="dash",
+            annotation_text="Break-even"
+        )
 
         fig.update_layout(
             template="plotly_dark",
-            title="Simulated Profit Distribution"
+            title="Possible One-Month Profit Outcomes",
+            xaxis_title="Profit",
+            yaxis_title="Scenario Count"
         )
 
-        st.plotly_chart(fig,use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True)
 
-        st.caption("Simulation depends on assumptions and is not a guaranteed forecast.")
+        st.caption(
+            "Simulation assumptions par based hai. "
+            "Ye guaranteed forecast nahi."
+        )
 
-# ================= RISK ENGINE =================
 
-elif page == "Risk Detection":
+# =====================================================
+# 11. RISK INTELLIGENCE
+# =====================================================
 
-    st.title("Risk Intelligence Engine")
+elif page == "Risk Intelligence":
 
-    financial = st.slider("Financial risk",0,100,30)
-    operational = st.slider("Operational risk",0,100,30)
-    market = st.slider("Market risk",0,100,30)
-    management = st.slider("Management risk",0,100,30)
+    st.title("⚠️ Risk Intelligence Engine")
 
-    risk = (
-        financial*0.35+
-        operational*0.25+
-        market*0.25+
-        management*0.15
+    st.write(
+        "Apne business ya project ke risk factors assess karo."
     )
 
-    st.metric("Combined Risk Index",f"{risk:.1f}/100")
+    financial = st.slider("Financial risk", 0, 100, 30)
+    operational = st.slider("Operational risk", 0, 100, 30)
+    market = st.slider("Market risk", 0, 100, 30)
+    management = st.slider("Management risk", 0, 100, 30)
 
-    if risk < 30:
-        st.success("Lower assessed risk")
-    elif risk < 65:
-        st.warning("Moderate assessed risk")
+    score = (
+        financial * 0.35
+        + operational * 0.25
+        + market * 0.25
+        + management * 0.15
+    )
+
+    st.metric("Combined Risk Index", f"{score:.1f}/100")
+
+    if score < 30:
+        st.success("Entered ratings ke mutabiq assessed risk lower hai.")
+    elif score < 65:
+        st.warning("Entered ratings ke mutabiq assessed risk moderate hai.")
     else:
-        st.error("High assessed risk")
+        st.error("Entered ratings ke mutabiq assessed risk high hai.")
 
-    st.bar_chart(pd.DataFrame({
-        "Risk":[financial,operational,market,management]
-    },index=["Financial","Operational","Market","Management"]))
+    chart = pd.DataFrame(
+        {
+            "Risk Score": [
+                financial,
+                operational,
+                market,
+                management
+            ]
+        },
+        index=[
+            "Financial",
+            "Operational",
+            "Market",
+            "Management"
+        ]
+    )
 
-# ================= HISTORY =================
+    st.bar_chart(chart)
+
+    if st.button("Ask AI for Risk Analysis"):
+
+        prompt = f"""
+        Mere risk assessment ki analysis karo.
+
+        Financial risk: {financial}/100
+        Operational risk: {operational}/100
+        Market risk: {market}/100
+        Management risk: {management}/100
+
+        Roman Urdu mein possible consequences,
+        additional information required aur risk reduction
+        ke practical steps batao.
+        """
+
+        try:
+            with st.spinner("Risk analysis ho raha hai..."):
+                answer = ask_fdis(prompt, [])
+
+            st.subheader("FDIS AI Risk Analysis")
+            st.markdown(answer)
+
+        except Exception as error:
+            st.error("AI connection issue.")
+            st.caption(str(error))
+
+
+# =====================================================
+# 12. DECISION HISTORY
+# =====================================================
 
 elif page == "Decision History":
 
-    st.title("FDIS Decision Memory")
+    st.title("📚 Decision History")
 
     history = pd.read_sql_query(
-        "SELECT date,decision,score FROM decisions ORDER BY id DESC",
+        "SELECT * FROM decisions ORDER BY id DESC",
         conn
     )
 
     if history.empty:
-        st.info("No saved decisions yet. Use Human Mind Intelligence first.")
+        st.info("Abhi koi decision save nahi hua.")
     else:
-        st.dataframe(history,use_container_width=True)
-
-        csv = history.to_csv(index=False).encode("utf-8")
+        st.dataframe(
+            history,
+            use_container_width=True
+        )
 
         st.download_button(
             "Download Decision History",
-            csv,
-            "fdis_decisions.csv",
+            history.to_csv(index=False).encode("utf-8"),
+            "fdis_decision_history.csv",
             "text/csv"
         )
 
+
+# =====================================================
+# 13. FOOTER
+# =====================================================
+
 st.divider()
-st.caption("FDIS v2.0 | Experimental Decision Intelligence Platform")
+
+st.caption(
+    "FDIS | Fractal Decision Intelligence System | "
+    "Experimental AI Platform"
+)
