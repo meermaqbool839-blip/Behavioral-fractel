@@ -1,117 +1,101 @@
 import streamlit as st
 import pandas as pd
+import matplotlib.pyplot as plt
 
-st.set_page_config(page_title="Me vs Her — Behavioral & Timing Analyzer", layout="centered")
-st.title("🧠❤️ Me vs Her — Nature & Timing Analyzer")
-st.caption("Past–Present–Future aur Fractal Behavior pattern se beech ka dynamic samjhein.")
+st.set_page_config(page_title="Attraction & Timing Engine", layout="centered")
+st.title("🧭 Connection & Attraction Timing Engine")
+st.caption("Distance ko magnet banane aur sahi waqt par kadam uthane ka behavioral framework.")
+
+st.header("1️⃣ Situation Parameters Set Karein")
 
 # --- Inputs ---
-st.header("1️⃣ Dono Ki Current Halat Dalein")
-
 col1, col2 = st.columns(2)
 
 with col1:
-    st.subheader("👤 Aap (You)")
-    y_trust = st.slider("Aapka Trust / Interest (1-10)", 1, 10, 7)
-    y_stress = st.slider("Aapka Overthinking / Stress (1-10)", 1, 10, 6)
-    y_reply = st.number_input("Aapka Avg Reply Time (minutes)", 1, 1440, 10)
-    y_consistency = st.slider("Aapki Consistency (Past se ab tak) (1-10)", 1, 10, 7)
-    y_phase = st.selectbox("Aapka Current Mindset", [
-        "Q1: Observe / Wait (Accumulation)",
-        "Q2: Confused / Testing (Manipulation phase)",
-        "Q3: Clear / Ready to move (Distribution)",
-        "Q4: Stable / Decide"
-    ])
+    distance = st.slider("Current Distance / Gap (1=Close, 10=Bohot door)", 1, 10, 6)
+    vibe = st.slider("Mutual Connection / Feel (1-10)", 1, 10, 7)
+    values = st.slider("Values / Thinking Match (1-10)", 1, 10, 7)
 
 with col2:
-    st.subheader("👩 Woh Larki (Her)")
-    h_trust = st.slider("Uski Interest / Trust (1-10)", 1, 10, 6)
-    h_stress = st.slider("Uski Stress / Mood swings (1-10)", 1, 10, 5)
-    h_reply = st.number_input("Uski Avg Reply Time (minutes)", 1, 1440, 25)
-    h_consistency = st.slider("Uski Consistency (Past se ab tak) (1-10)", 1, 10, 6)
-    h_phase = st.selectbox("Uski Current Mindset", [
-        "Q1: Observe / Wait (Accumulation)",
-        "Q2: Confused / Testing (Manipulation phase)",
-        "Q3: Clear / Ready to move (Distribution)",
-        "Q4: Stable / Decide"
-    ])
+    balance = st.slider("Communication Balance (1=Aap zyada peeche, 5=Barabar, 10=Woh zyada)", 1, 10, 6)
+    self_calm = st.slider("Aapka Calm / Self-Control (1-10)", 1, 10, 6)
+    consistency = st.slider("Past Consistency / Warmth (1-10)", 1, 10, 6)
 
-values_match = st.slider("Values / Thinking Match (1-10)", 1, 10, 6)
-past_pattern = st.selectbox("Past mein kaisa pattern raha?", [
-    "Achhi baat hoti thi, phir gap aa jata tha",
-    "Mixed signals / kabhi bhi close kabhi door",
-    "Sirf normal / friendly baat hoti hai",
-    "Ab tak zyada clear interaction nahi hua"
+current_phase = st.selectbox("Abhi ka Overall Phase kya lagta hai?", [
+    "Q1 — Accumulation (Distance / Observation / Base building)",
+    "Q2 — Testing / Push-Pull (Mixed signals / Confusion)",
+    "Q3 — Distribution (Clarity / Warmth / Direction)",
+    "Q4 — Decision (Continuation ya Reversal)"
 ])
 
-# --- Analysis Logic ---
-st.divider()
-st.header("2️⃣ Result: Nature, Fractal Pattern & Future Timing")
+if st.button("🚀 Strategy & Timing Nikalein", type="primary"):
 
-if st.button("🔍 Analyze Karo", type="primary"):
+    st.divider()
+    st.header("2️⃣ Core Diagnosis: Distance vs Attraction")
 
-    # 1. Nature / Dynamic Score
-    avg_trust = (y_trust + h_trust) / 2
-    gap_trust = y_trust - h_trust
-    avg_stress = (y_stress + h_stress) / 2
-    reply_diff = abs(y_reply - h_reply)
-
-    st.subheader("🌿 Aap Dono Ka Nature / Dynamic")
-    if avg_trust >= 7 and values_match >= 7 and avg_stress <= 5:
-        st.success("🟢 **Balanced & Genuine Connection:** Dono taraf interest aur values match ho rahe hain. Communication natural hai.")
-    elif gap_trust >= 3:
-        st.warning("🟡 **Imbalance (Aap zyada invest kar rahe hain):** Aapka interest/effort zyada hai aur uska thoda kam. Isse pursuer-distancer loop ban sakta hai.")
-    elif gap_trust <= -3:
-        st.warning("🟡 **Woh zyada interested lag rahi hai:** Aap thoda peeche hain ya confused hain. Usay clarity chahiye.")
+    # 1. Fractal Push-Pull Loop
+    st.subheader("🔁 Fractal Pattern (Aapke Beech Ka Loop)")
+    if distance >= 6 and balance > 5:
+        st.warning("📌 **Over-Push Loop:** Distance zyada hai aur initiation aapki taraf zyada hai. Ismein agar aap aur push karenge, to 'pursuer-distancer' fractal banega jismein doosra aur peeche hat sakta hai.")
+        loop_advice = "Abhi direct chase kam karein; space ko natural rehne dein taake attraction ki value badhe."
+    elif distance >= 6 and balance <= 5:
+        st.info("📌 **Magnetic Gap:** Distance hai lekin dono taraf se balance thik hai. Yeh gap attraction ko build karne ke liye achha hai — bas low-pressure touchpoints maintain karein.")
+        loop_advice = "Chote, meaningful aur non-needy touchpoints se bridge banayein."
+    elif distance <= 4 and vibe >= 7:
+        st.success("📌 **Close & Warm Zone:** Distance kam hai aur vibe strong hai. Yahan slow aur steady progression sabse behtar hai.")
+        loop_advice = "Shared moments aur light curiosity se comfort ko deepen karein."
     else:
-        st.info("🔵 **Mixed / Testing Zone:** Abhi dono taraf se full clarity nahi hai. Thoda time aur observation zaroori hai.")
+        st.info("📌 **Neutral / Building Phase:** Pattern abhi ban raha hai. Consistency aur calm energy sabse zaroori hai.")
+        loop_advice = "Apni energy ko stable rakhein aur mixed signals se bachein."
 
-    # 2. Fractal / Loop Pattern (Self-Organization / Emergence)
-    st.subheader("🔁 Fractal / Repeat Pattern (Emergence Loop)")
-    if past_pattern == "Mixed signals / kabhi bhi close kabhi door":
-        st.error("🔁 **Push-Pull Loop:** Jab connection close hota hai to overthinking ya testing shuru ho jati hai, phir distance aa jata hai. Yeh pattern chote-chote baaton mein repeat ho raha hai.")
-    elif past_pattern == "Achhi baat hoti thi, phir gap aa jata tha":
-        st.warning("🔁 **Gap Cycle:** Baat achi chalti hai lekin consistency toot jati hai. Ismein expectations aur reply timing ka farq kaam kar raha hai.")
-    elif past_pattern == "Sirf normal / friendly baat hoti hai":
-        st.info("🔁 **Safe Zone:** Abhi tak clear romantic/close signal nahi bana, interaction surface level par hai.")
+    # 2. Emergence & Butterfly Effect (How to attract)
+    st.subheader("🦋 High-Leverage Attraction Moves (Butterfly Effect)")
+    st.write("Bare dramatic moves ke bajaye yeh chote local rules sabse zyada asar dikhayenge:")
+
+    if self_calm < 6:
+        st.error("🔴 **Calm Energy Pehle:** Aapka self-control abhi kam hai (overthinking/urgency). Attraction calm & grounded energy se emerge hoti hai. Pehle apni urgency ko control karein.")
+    
+    if balance > 6:
+        st.write("• **Initiation Balance:** Kuch din/baatein unki taraf se aane dein. Har baar pehla message aap na karein.")
     else:
-        st.info("🔁 **Building Phase:** Past data kam hai, abhi naye interaction se hi pattern banega.")
+        st.write("• **Low-Pressure Hooks:** Koi bhi direct demand/validation maange bina, halka aur interesting topic/context share karein.")
 
-    # 3. Past-Present-Future / Timing ("Kab Kya Hoga")
-    st.subheader("⏳ Past–Present–Future Timing (Quarterly Logic)")
+    st.write("• **Self-Organization (Space):** Apni life, goals aur calm vibe ko visible rakhein — yeh bina kisi forcing ke attraction ko naturally emerge karne deta hai.")
+    st.write("• **Values Mirroring:** Unki thinking/values ke sath genuine interest dikhayein, sirf approval ke liye nahi.")
 
-    combined_phase = "Q2 (Manipulation / Testing / Confusion)"
-    if "Q3" in y_phase or "Q3" in h_phase:
-        combined_phase = "Q3 (Distribution / Clarity Move)"
-    elif "Q1" in y_phase and "Q1" in h_phase:
-        combined_phase = "Q1 (Accumulation / Observation)"
-    elif "Q4" in y_phase or "Q4" in h_phase:
-        combined_phase = "Q4 (Continuation ya Reversal / Final Decision)"
+    # 3. Timing: Kab Kadam Uthana Hai (Quarterly Logic)
+    st.subheader("⏳ Kab Aage Kadam Uthana Hai? (Timing Signal)")
 
-    if combined_phase.startswith("Q1"):
-        st.info("📌 **Abhi Q1 (Accumulation) hai:** Aajkal 'wait aur observe' ka waqt hai. Abhi bara emotional step ya force mat karein; trust build hone dein.")
-    elif combined_phase.startswith("Q2"):
-        st.warning("📌 **Abhi Q2 (Manipulation/Testing) hai:** Confusion, mixed replies aur mood swings is phase ka hissa hain. Jo dikh raha hai woh hamesha asal baat nahi hoti. Aajkal sabr aur calm rehna sabse zaroori hai.")
-    elif combined_phase.startswith("Q3"):
-        st.success("📌 **Abhi Q3 (Distribution/Clarity) hai:** Agar dono consistent hain to asal clarity aur achi direction samne aa sakti hai. Clear, honest aur normal baat-cheet ka faida hoga.")
+    if current_phase.startswith("Q1"):
+        signal = "🟡 HOLD / OBSERVE"
+        timing_text = "Abhi **Q1 (Accumulation)** hai: Distance aur base building ka waqt. Bara emotional ya direct move abhi jaldbazi hogi. Chote positive interactions se trust build karein."
+    elif current_phase.startswith("Q2"):
+        signal = "🔴 WAIT & CALIBRATE"
+        timing_text = "Abhi **Q2 (Testing/Manipulation phase)** hai: Mixed signals ya confusion ho sakti hai. Is waqt direct kadam uthana ya proof maangna nuksan de sakta hai. Calm reh kar pattern dekhein."
+    elif current_phase.startswith("Q3"):
+        signal = "🟢 GREEN — STEP FORWARD"
+        timing_text = "Abhi **Q3 (Distribution/Clarity)** hai: Yeh clarity aur direction ka phase hai. Agar warmth/consistency theek hai, to ek clear, respectful aur low-pressure step (meet/invite ya honest interest show) lene ka sahi waqt hai."
     else:
-        st.warning("📌 **Abhi Q4 (Decision / Boundary) hai:** Pattern clear ho raha hai — ya to cheezein stable/aage badhengi ya phir clarity ke liye boundary set karni hogi.")
+        signal = "🟠 DECIDE / BOUNDARY"
+        timing_text = "Abhi **Q4 (Decision)** hai: Trend continue ya reverse hone ka phase. Agar green signals mil rahe hain to clear step lein; agar mixed hain to respectfully boundary/space dein."
 
-    # 4. Actionable Advice
-    st.subheader("💡 Kya Karein / Kya Na Karein")
-    if reply_diff > 30:
-        st.write("• **Reply Time Gap zyada hai:** Double-texting ya overthinking se bachein. Apni energy ko balanced rakhein.")
-    if y_stress >= 7:
-        st.write("• **Aapka Stress zyada hai:** Abhi emotional decision na lein. Pehle mind calm karein, phir baat karein.")
-    if h_trust < 5:
-        st.write("• **Uski Trust/Interest abhi kam dikh rahi hai:** Space dein aur forced proof/validation na mangein.")
-    if h_consistency < 5:
-        st.write("• **Uski Consistency kam hai:** Sirf words par nahi, repeated actions par dhyan dein.")
-    st.write("• **Golden Rule:** Asal nature hamesha **actions aur respectful communication** se pata chalta hai, sirf guesswork se nahi.")
+    st.metric("Timing Signal", signal)
+    st.info(timing_text)
 
-    # Score Summary Table
+    # 4. Action Plan & Scorecard
+    st.subheader("📋 Practical Action Plan")
+    st.write(f"**Loop Rule:** {loop_advice}")
+    if distance >= 6:
+        st.write("• **Distance Management:** Roz ke heavy texts ki jagah 2–3 high-quality, light interactions rakhein.")
+    if vibe >= 7:
+        st.write("• **Mutual Feel Leverage:** Kyunki connection feel ho raha hai, isliye genuine curiosity aur shared humor par focus karein, pressure par nahi.")
+    if values >= 7:
+        st.write("• **Deep Alignment:** Thinking/values match hain — in par subtle respect dikhayein taake connection unique lage.")
+    st.write("• **Golden Timing Rule:** Jab calm ho, balance barabar lage, aur Q3/Q4 clear green de — tab **ek clear, confident aur respectful kadam** uthayein. Q1/Q2 mein space aur observation zyada powerful hai.")
+
+    # Summary Table
     summary = pd.DataFrame({
-        "Metric": ["Avg Trust", "Trust Gap (You - Her)", "Avg Stress", "Reply Time Gap (min)", "Values Match"],
-        "Value": [avg_trust, gap_trust, avg_stress, reply_diff, values_match]
+        "Factor": ["Distance", "Mutual Vibe", "Balance (Aap vs Woh)", "Self Calm", "Values Match"],
+        "Score": [f"{distance}/10", f"{vibe}/10", f"{balance}/10", f"{self_calm}/10", f"{values}/10"]
     })
     st.dataframe(summary, use_container_width=True)
